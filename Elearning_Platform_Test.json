@@ -1,0 +1,226 @@
+{
+	"info": {
+		"_postman_id": "e4b6c8d1-72a3-4b81-9f20-c9a5b3d6e7f8",
+		"name": "E-learning Platform - Session 20",
+		"description": "Bộ sưu tập test case tự động kiểm thử luồng Đăng nhập, Xem tiến độ (Stream API), Nhận chứng chỉ (OpenFeign), Đăng xuất và đối soát Token đã revoke ở tầng Filter.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Đăng nhập hệ thống (Lấy Access Token)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if(jsonData.access_token) {",
+							"    pm.globals.set(\"elearning_access_token\", jsonData.access_token);",
+							"    pm.globals.set(\"elearning_refresh_token\", jsonData.refresh_token);",
+							"    console.log(\"Đã lưu Access Token tự động vào biến môi trường!\");",
+							"}"
+						],
+						"type": "javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\": \"hungptit@stu.ptit.edu.vn\",\n    \"password\": \"password123\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/api/elearning/auth/login",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"api",
+						"elearning",
+						"auth",
+						"login"
+					]
+				},
+				"description": "Test case đăng nhập với tài khoản mẫu để lấy chuỗi Access Token và Refresh Token. Hệ thống sẽ tự động trích xuất cấu trúc JSON trả về để gán vào biến môi trường."
+			},
+			"response": []
+		},
+		{
+			"name": "2. Xem tiến độ học tập (Vận dụng Stream API)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{elearning_access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/api/elearning/study/my-progress",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"api",
+						"elearning",
+						"study",
+						"my-progress"
+					]
+				},
+				"description": "Test case lấy thông tin tiến độ. Dữ liệu trả về gồm tổng số bài học đã hoàn thành và danh sách các khóa học đã tốt nghiệp (đạt 100%) được lọc và tính toán thông qua Java Stream API."
+			},
+			"response": []
+		},
+		{
+			"name": "3. Nhận chứng chỉ khóa học (Tích hợp OpenFeign thành công)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{elearning_access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/api/elearning/study/1/claim-certificate",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"api",
+						"elearning",
+						"study",
+						"1",
+						"claim-certificate"
+					]
+				},
+				"description": "Test case gửi yêu cầu in chứng chỉ cho khóa học có ID = 1 (khóa học đã hoàn thành 100%). Hệ thống sẽ kích hoạt OpenFeign gửi thông tin qua Mock API và trả về URL chứng chỉ thành công."
+			},
+			"response": []
+		},
+		{
+			"name": "4. Nhận chứng chỉ khóa học (Thất bại - Chưa học xong)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{elearning_access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/api/elearning/study/2/claim-certificate",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"api",
+						"elearning",
+						"study",
+						"2",
+						"claim-certificate"
+					]
+				},
+				"description": "Test case gửi yêu cầu in chứng chỉ cho khóa học có ID = 2 (mới học 5/15 bài). Kỳ vọng hệ thống ném ngoại lệ và chặn lại không cho gọi sang Mock API vì chưa hoàn thành khóa học."
+			},
+			"response": []
+		},
+		{
+			"name": "5. Đăng xuất ứng dụng (Vô hiệu hóa phiên làm việc)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{elearning_access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/api/elearning/auth/logout",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"api",
+						"elearning",
+						"auth",
+						"logout"
+					]
+				},
+				"description": "Test case gọi API đăng xuất. Hệ thống sử dụng Stream API lặp qua các token còn hoạt động của sinh viên trong DB và cập nhật cờ is_revoked = true, đồng thời xóa Security Context."
+			},
+			"response": []
+		},
+		{
+			"name": "6. Kiểm thử Bảo mật: Dùng lại Access Token cũ (Kỳ vọng bị từ chối 401/403)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{elearning_access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/api/elearning/study/my-progress",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"api",
+						"elearning",
+						"study",
+						"my-progress"
+					]
+				},
+				"description": "Test case quan trọng nhất để lấy điểm tối đa: Sử dụng lại chuỗi Access Token cũ vừa dùng ở các bước trước để cố tình truy cập trái phép. Kỳ vọng: Tầng Filter quét DB thấy phiên đã bị thu hồi nên chặn đứng lại và trả về mã lỗi 401 Unauthorized hoặc 403 Forbidden."
+			},
+			"response": []
+		}
+	]
+}
